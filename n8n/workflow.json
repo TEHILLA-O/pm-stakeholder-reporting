@@ -1,0 +1,97 @@
+{
+  "name": "Stakeholder reporting",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Stakeholder reporting\n\nThis runs the same pipeline as ProjectHub.\n\nMonday morning, or a webhook, calls the app and writes executive, client, and team reports.\n\nIt does not create drafts.\nIt does not send email.\nA person reviews the briefs in the app, then approves a Gmail draft.\n\nIf the app is not on this machine, change the URL in Run pipeline.",
+        "height": 260,
+        "width": 380,
+        "color": 4
+      },
+      "id": "8c7b0001-0000-4000-8000-000000000001",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -220]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "8c7b0001-0000-4000-8000-000000000002",
+      "name": "Monday morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 40]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "stakeholderreporting",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "8c7b0001-0000-4000-8000-000000000003",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 280]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/pipeline",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ projectId: ($json.body && $json.body.projectId) || $json.projectId || 'all' }) }}",
+        "options": {}
+      },
+      "id": "8c7b0001-0000-4000-8000-000000000004",
+      "name": "Run pipeline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [340, 150]
+    }
+  ],
+  "connections": {
+    "Monday morning": {
+      "main": [
+        [
+          {
+            "node": "Run pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

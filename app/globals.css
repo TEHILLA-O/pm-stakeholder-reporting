@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --color-ink: #142033;
+  --color-muted: #5c6b7a;
+  --color-paper: #f3f5f4;
+  --color-card: #ffffff;
+  --color-line: #e2e8e4;
+  --color-teal: #0e7c6b;
+  --color-teal-deep: #0b5e52;
+  --color-mist: #e6f3ef;
+  --color-sidebar: #101a27;
+  --color-amber: #8a5a10;
+  --color-amber-soft: #f8f1e2;
+  --color-bad: #a33b34;
+  --color-bad-soft: #f8e9e7;
+  --color-good: #1c7a46;
+  --color-good-soft: #e6f4ec;
+}
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #d5efe8;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+.press {
+  transition: transform 160ms var(--ease-out);
+}
+
+.press:active {
+  transform: scale(0.97);
+}
+
+.press:disabled:active {
+  transform: none;
+}
+
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.card-link {
+  transition: border-color 160ms ease;
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: white;
+  padding: 10px 12px;
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.sheet {
+  background: white;
+  border: 1px solid var(--color-line);
+  border-radius: 22px;
+  padding: 28px 22px;
+  box-shadow: 0 1px 2px rgba(16, 26, 39, 0.04), 0 16px 40px rgba(16, 26, 39, 0.05);
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 80;
+  background: white;
+  border-radius: 999px;
+  padding: 8px 12px;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(16, 26, 39, 0.46);
+}
+
+.overlay[data-state="open"] {
+  animation: fade 200ms ease;
+}
+
+.overlay[data-state="closed"] {
+  animation: fadeOut 150ms ease;
+}
+
+.drawer {
+  position: fixed;
+  z-index: 50;
+  inset: 0 auto 0 0;
+  width: min(86vw, 300px);
+  background: var(--color-sidebar);
+  color: white;
+  padding: 18px 14px;
+  box-shadow: 12px 0 40px rgba(16, 26, 39, 0.2);
+}
+
+.drawer[data-state="open"] {
+  animation: drawerIn 280ms var(--ease-drawer);
+}
+
+.drawer[data-state="closed"] {
+  animation: drawerOut 180ms var(--ease-out);
+}
+
+.modal {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  width: min(92vw, 440px);
+  height: fit-content;
+  margin: auto;
+  background: white;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 24px 60px rgba(16, 26, 39, 0.18);
+  transform-origin: center;
+}
+
+.modal[data-state="open"] {
+  animation: pop 200ms var(--ease-out);
+}
+
+.modal[data-state="closed"] {
+  animation: popOut 150ms var(--ease-out);
+}
+
+.tip,
+.select-content {
+  transform-origin: var(--radix-tooltip-content-transform-origin, var(--radix-select-content-transform-origin));
+  z-index: 60;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: white;
+  color: var(--color-ink);
+  box-shadow: 0 10px 30px rgba(16, 26, 39, 0.08);
+}
+
+.tip {
+  max-width: 240px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.select-content {
+  overflow: hidden;
+}
+
+.tip[data-state="delayed-open"],
+.select-content[data-state="open"] {
+  animation: pop 140ms var(--ease-out);
+}
+
+.tip[data-state="instant-open"] {
+  animation: none;
+}
+
+.select-item {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+.select-item[data-highlighted] {
+  background: var(--color-mist);
+}
+
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.55s linear infinite;
+}
+
+.rise {
+  animation: rise 420ms var(--ease-out) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes popOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes drawerIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes drawerOut {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-link:hover {
+    border-color: #c5ddd6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .press,
+  .press:active {
+    transition: none;
+    transform: none;
+  }
+
+  .rise,
+  .drawer[data-state="open"],
+  .drawer[data-state="closed"],
+  .modal[data-state="open"],
+  .modal[data-state="closed"],
+  .tip[data-state="delayed-open"],
+  .select-content[data-state="open"],
+  .overlay[data-state="open"],
+  .overlay[data-state="closed"] {
+    animation: fade 180ms ease;
+  }
+
+  .spinner {
+    animation: pulse 1s ease infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  .sheet {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+}

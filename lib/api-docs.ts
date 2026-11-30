@@ -1,0 +1,23 @@
+export const apiDocs = {
+  name: "ProjectHub stakeholder reporting",
+  note: "These endpoints read project data, write audience reports, and create email drafts. They never send email.",
+  endpoints: [
+    { method: "GET", path: "/api/workspace", purpose: "Portfolio, reports, drafts, and which integrations are live." },
+    { method: "POST", path: "/api/workspace/sync", purpose: "Merge browser history back onto the server." },
+    { method: "POST", path: "/api/workspace/reset", purpose: "Restore the demo set." },
+    { method: "GET", path: "/api/projects", purpose: "List projects." },
+    { method: "GET", path: "/api/projects/:id", purpose: "Read one project." },
+    { method: "POST", path: "/api/projects/import", purpose: "Import a CSV. Body: { csv: string }." },
+    { method: "POST", path: "/api/integrations/sheets", purpose: "Pull a Google Sheet when the env keys are set." },
+    { method: "POST", path: "/api/analyze", purpose: "Calculate status for one project. Body: { projectId }." },
+    { method: "POST", path: "/api/reports/generate", purpose: "Write executive, client, and team reports. Body: { projectId }." },
+    { method: "GET", path: "/api/reports", purpose: "Report history." },
+    { method: "GET", path: "/api/reports/:id", purpose: "Read one report." },
+    { method: "PATCH", path: "/api/reports/:id", purpose: "Save a human edit. Body: { content }." },
+    { method: "POST", path: "/api/reports/:id/draft", purpose: "Create an email draft. Body must include approved: true." },
+    { method: "GET", path: "/api/reports/:id/pdf", purpose: "Download a printable PDF." },
+    { method: "POST", path: "/api/pipeline", purpose: "Run analysis and reports for one project or all. Does not draft or send." },
+    { method: "POST", path: "/api/mcp", purpose: "Stateless MCP endpoint for the same actions." },
+    { method: "GET", path: "/api/n8n", purpose: "Download the importable n8n workflow." },
+  ],
+};

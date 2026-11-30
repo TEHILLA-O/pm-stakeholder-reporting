@@ -1,0 +1,10 @@
+process.env.STORE_FILE = "memory";
+delete process.env.GEMINI_API_KEY;
+delete process.env.GROQ_API_KEY;
+delete process.env.OPENAI_API_KEY;
+delete process.env.AI_PROVIDER;
+delete process.env.GOOGLE_SHEETS_API_KEY;
+delete process.env.GOOGLE_SHEETS_SPREADSHEET_ID;
+delete process.env.GMAIL_CLIENT_ID;
+delete process.env.GMAIL_CLIENT_SECRET;
+delete process.env.GMAIL_REFRESH_TOKEN;
