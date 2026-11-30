@@ -1,19 +1,17 @@
-import { fail, readJson } from "@/lib/http";
-import { syncWorkspace } from "@/lib/store";
-import type { DraftRecord, Project, ReportRecord } from "@/lib/types";
+import { syncSchema } from "@/lib/api-schemas";
+import { actorFor, guardRequest } from "@/lib/guard";
+import { fail, parseBody, readJson } from "@/lib/http";
+import { appendAudit, syncWorkspace, workspacePayload } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const body = await readJson(request);
-    return Response.json(
-      syncWorkspace({
-        projects: Array.isArray(body.projects) ? (body.projects as Project[]) : [],
-        reports: Array.isArray(body.reports) ? (body.reports as ReportRecord[]) : [],
-        drafts: Array.isArray(body.drafts) ? (body.drafts as DraftRecord[]) : [],
-      }),
-    );
+    guardRequest(request, "write");
+    const body = parseBody(syncSchema, await readJson(request));
+    await syncWorkspace(body);
+    await appendAudit({ action: "workspace_sync", actor: actorFor(request), detail: { reports: body.reports?.length ?? 0 } });
+    return Response.json(await workspacePayload());
   } catch (error) {
     return fail(error);
   }

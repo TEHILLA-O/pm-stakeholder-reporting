@@ -1,24 +1,29 @@
-import { fail, readJson } from "@/lib/http";
+import { draftSchema, idSchema } from "@/lib/api-schemas";
+import { actorFor, guardRequest } from "@/lib/guard";
+import { fail, parseBody, readJson } from "@/lib/http";
 import { createDraftForReport, reviewReport } from "@/lib/reporting";
-import { workspacePayload } from "@/lib/store";
-import type { ReportContent } from "@/lib/types";
+import { appendAudit, workspacePayload } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    guardRequest(request, "write");
     const { id } = await context.params;
-    const body = await readJson(request);
-    if (body.content && typeof body.content === "object") {
-      reviewReport(id, body.content as ReportContent);
-    }
-    const to = Array.isArray(body.to) ? body.to.map(String) : undefined;
-    const draft = await createDraftForReport(id, {
-      approved: body.approved === true,
-      to,
-      subject: typeof body.subject === "string" ? body.subject : undefined,
+    const reportId = parseBody(idSchema, id);
+    const body = parseBody(draftSchema, await readJson(request));
+    if (body.content) await reviewReport(reportId, body.content);
+    const draft = await createDraftForReport(reportId, {
+      approved: body.approved,
+      to: body.to,
+      subject: body.subject,
     });
-    return Response.json({ draft, emailed: false, workspace: workspacePayload() });
+    await appendAudit({
+      action: "draft_create",
+      actor: actorFor(request),
+      detail: { reportId, audience: draft.audience, channel: draft.channel },
+    });
+    return Response.json({ draft, emailed: false, workspace: await workspacePayload() });
   } catch (error) {
     return fail(error);
   }

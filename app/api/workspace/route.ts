@@ -1,11 +1,13 @@
+import { guardRequest } from "@/lib/guard";
 import { fail } from "@/lib/http";
 import { workspacePayload } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export function GET() {
+export async function GET(request: Request) {
   try {
-    return Response.json(workspacePayload());
+    guardRequest(request, "read");
+    return Response.json(await workspacePayload());
   } catch (error) {
     return fail(error);
   }

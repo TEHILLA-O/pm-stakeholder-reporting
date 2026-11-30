@@ -182,11 +182,29 @@ export interface Studio {
   role: string;
 }
 
+export interface AuditEvent {
+  id: string;
+  at: string;
+  action: string;
+  actor: string;
+  detail: Record<string, string | number | boolean | null>;
+}
+
+export interface AccessState {
+  persistence: "demo" | "postgres";
+  auth: "off" | "on";
+  role: "viewer" | "admin";
+  canWrite: boolean;
+  notice: string;
+}
+
 export interface WorkspacePayload {
   studio: Studio;
   projects: Project[];
   reports: ReportRecord[];
   drafts: DraftRecord[];
+  audit: AuditEvent[];
+  access: AccessState;
   integrations: IntegrationStatus;
   generatedAt: string;
 }

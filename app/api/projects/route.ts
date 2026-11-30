@@ -1,11 +1,13 @@
 import { fail } from "@/lib/http";
+import { guardRequest } from "@/lib/guard";
 import { listProjects } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export function GET() {
+export async function GET(request: Request) {
   try {
-    return Response.json({ projects: listProjects() });
+    guardRequest(request, "read");
+    return Response.json({ projects: await listProjects() });
   } catch (error) {
     return fail(error);
   }

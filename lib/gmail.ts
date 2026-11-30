@@ -1,3 +1,5 @@
+import { outbound } from "@/lib/outbound";
+
 export function gmailConfigured(): boolean {
   return Boolean(process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN);
 }
@@ -36,12 +38,11 @@ async function accessToken(): Promise<string> {
     refresh_token: process.env.GMAIL_REFRESH_TOKEN ?? "",
     grant_type: "refresh_token",
   });
-  const response = await fetch("https://oauth2.googleapis.com/token", {
+  const response = await outbound("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
-    signal: AbortSignal.timeout(15_000),
-  });
+  }, { timeoutMs: 15_000, attempts: 2 });
   if (!response.ok) throw new Error(`Google could not refresh access (${response.status}).`);
   const data = (await response.json()) as { access_token?: string };
   if (!data.access_token) throw new Error("Google did not return an access token.");
@@ -51,15 +52,14 @@ async function accessToken(): Promise<string> {
 /** Creates a Gmail draft. There is no send method in this module. */
 export async function createGmailDraft(input: { to: string[]; subject: string; body: string }): Promise<{ id: string }> {
   const token = await accessToken();
-  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/drafts", {
+  const response = await outbound("https://gmail.googleapis.com/gmail/v1/users/me/drafts", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ message: { raw: toBase64Url(rfc822(input)) } }),
-    signal: AbortSignal.timeout(15_000),
-  });
+  }, { timeoutMs: 15_000, attempts: 1 });
   if (!response.ok) throw new Error(`Gmail could not create the draft (${response.status}).`);
   const data = (await response.json()) as { id?: string };
   if (!data.id) throw new Error("Gmail did not return a draft id.");

@@ -50,6 +50,15 @@
       "parameters": {
         "method": "POST",
         "url": "http://localhost:3000/api/pipeline",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.PROJECTHUB_API_KEY }}"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ projectId: ($json.body && $json.body.projectId) || $json.projectId || 'all' }) }}",

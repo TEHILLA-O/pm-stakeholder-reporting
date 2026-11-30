@@ -19,5 +19,8 @@ export const apiDocs = {
     { method: "POST", path: "/api/pipeline", purpose: "Run analysis and reports for one project or all. Does not draft or send." },
     { method: "POST", path: "/api/mcp", purpose: "Stateless MCP endpoint for the same actions." },
     { method: "GET", path: "/api/n8n", purpose: "Download the importable n8n workflow." },
+    { method: "GET", path: "/api/health", purpose: "Which persistence, auth, and integrations are live." },
+    { method: "POST", path: "/api/auth/login", purpose: "Start an admin session. Body: { password }." },
+    { method: "POST", path: "/api/auth/logout", purpose: "End the admin session." },
   ],
 };

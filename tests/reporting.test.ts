@@ -7,23 +7,23 @@ import { getReport, listDrafts, listReports, resetStore } from "@/lib/store";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 
-beforeEach(() => {
-  resetStore(NOW);
+beforeEach(async () => {
+  await resetStore(NOW);
 });
 
 describe("report pipeline", () => {
   it("stores three audience reports and never marks a draft as sent", async () => {
-    const before = listReports().length;
+    const before = (await listReports()).length;
     const result = await generateReports("keel", NOW);
     expect(result.wording).toBe("rules");
     expect(result.reports.map((report) => report.audience).sort()).toEqual(["client", "executive", "team"]);
-    expect(listReports().length).toBe(before + 3);
+    expect((await listReports()).length).toBe(before + 3);
     expect(result.analysis.rag).toBe("green");
 
     const executive = result.reports.find((report) => report.audience === "executive");
     if (!executive) throw new Error("missing executive report");
     await expect(createDraftForReport(executive.id, { approved: false }, NOW)).rejects.toThrow(/approve/);
-    expect(listDrafts().some((draft) => draft.reportId === executive.id)).toBe(false);
+    expect((await listDrafts()).some((draft) => draft.reportId === executive.id)).toBe(false);
 
     const draft = await createDraftForReport(
       executive.id,
@@ -34,7 +34,7 @@ describe("report pipeline", () => {
     expect(draft.channel).toBe("mock");
     expect(draft.gmailDraftId).toBeUndefined();
     expect(draft.body).toContain("not sent automatically");
-    expect(getReport(executive.id)?.status).toBe("draft_created");
+    expect((await getReport(executive.id))?.status).toBe("draft_created");
     expect(Object.keys(draft)).not.toContain("sentAt");
   });
 });
