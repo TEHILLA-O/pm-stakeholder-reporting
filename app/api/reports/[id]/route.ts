@@ -1,14 +1,17 @@
-import { fail, readJson } from "@/lib/http";
+import { idSchema, reviewSchema } from "@/lib/api-schemas";
+import { actorFor, guardRequest } from "@/lib/guard";
+import { fail, parseBody, readJson } from "@/lib/http";
 import { reviewReport } from "@/lib/reporting";
-import { getReport, workspacePayload } from "@/lib/store";
-import type { ReportContent } from "@/lib/types";
+import { appendAudit, getReport, workspacePayload } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    guardRequest(request, "read");
     const { id } = await context.params;
-    const report = getReport(id);
+    const reportId = parseBody(idSchema, id);
+    const report = await getReport(reportId);
     if (!report) return fail(new Error("That report is not in the history."));
     return Response.json({ report });
   } catch (error) {
@@ -18,10 +21,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    guardRequest(request, "write");
     const { id } = await context.params;
-    const body = await readJson(request);
-    const report = reviewReport(id, body.content as ReportContent);
-    return Response.json({ report, workspace: workspacePayload() });
+    const reportId = parseBody(idSchema, id);
+    const body = parseBody(reviewSchema, await readJson(request));
+    const report = await reviewReport(reportId, body.content);
+    await appendAudit({ action: "report_review", actor: actorFor(request), detail: { reportId, audience: report.audience } });
+    return Response.json({ report, workspace: await workspacePayload() });
   } catch (error) {
     return fail(error);
   }

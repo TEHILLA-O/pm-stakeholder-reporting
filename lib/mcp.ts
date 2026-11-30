@@ -100,7 +100,7 @@ export async function handleMcp(message: JsonRpc): Promise<{ status: number; bod
   try {
     let result: unknown;
     if (name === "list_projects") {
-      result = listProjects().map((project) => ({
+      result = (await listProjects()).map((project) => ({
         id: project.id,
         name: project.name,
         client: project.client,
@@ -109,15 +109,15 @@ export async function handleMcp(message: JsonRpc): Promise<{ status: number; bod
         source: project.source,
       }));
     } else if (name === "get_project") {
-      const project = getProject(String(args.projectId ?? ""));
+      const project = await getProject(String(args.projectId ?? ""));
       if (!project) throw new Error("That project is not in the portfolio.");
       result = project;
     } else if (name === "analyze_project") {
-      result = analyzeSavedProject(String(args.projectId ?? ""));
+      result = await analyzeSavedProject(String(args.projectId ?? ""));
     } else if (name === "generate_reports") {
       result = await generateReports(String(args.projectId ?? ""));
     } else if (name === "list_reports") {
-      result = listReports().map((report) => ({
+      result = (await listReports()).map((report) => ({
         id: report.id,
         projectId: report.projectId,
         projectName: report.projectName,

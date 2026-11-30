@@ -1,12 +1,15 @@
+import { actorFor, guardRequest } from "@/lib/guard";
 import { fail } from "@/lib/http";
-import { resetStore, workspacePayload } from "@/lib/store";
+import { appendAudit, resetStore, workspacePayload } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export function POST() {
+export async function POST(request: Request) {
   try {
-    resetStore();
-    return Response.json(workspacePayload());
+    guardRequest(request, "write");
+    await resetStore();
+    await appendAudit({ action: "workspace_reset", actor: actorFor(request), detail: { restored: true } });
+    return Response.json(await workspacePayload());
   } catch (error) {
     return fail(error);
   }

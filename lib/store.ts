@@ -1,186 +1,141 @@
-import fs from "fs";
-import path from "path";
+import path from "node:path";
 
+import { accessState } from "@/lib/access";
 import { detectProvider } from "@/lib/ai";
-import { projectsFromCsv } from "@/lib/csv";
 import { gmailConfigured, gmailDetail } from "@/lib/gmail";
-import { reportContentSchema } from "@/lib/schema";
-import { buildProjects, buildSeedReports, STUDIO } from "@/lib/seed";
+import type { AppStore, SyncInput } from "@/lib/memory-store";
+import { createMemoryStore } from "@/lib/memory-store";
+import { STUDIO } from "@/lib/seed";
+import { readCookie, readSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { sheetsConfigured, sheetsDetail } from "@/lib/sheets";
-import type { DraftRecord, Project, ReportContent, ReportRecord, WorkspacePayload } from "@/lib/types";
-
-interface State {
-  projects: Project[];
-  reports: ReportRecord[];
-  drafts: DraftRecord[];
-}
-
-interface SavedFile {
-  version: number;
-  extraProjects: Project[];
-  reports: ReportRecord[];
-  drafts: DraftRecord[];
-}
-
-let state: State | null = null;
+import type { DraftRecord, Project, ReportRecord, WorkspacePayload } from "@/lib/types";
 
 const DATA_FILE = path.join(process.cwd(), "data", "runtime.json");
 
-function storeFile(): string | null {
-  if (process.env.STORE_FILE === "memory") return null;
-  return DATA_FILE;
+let memory: AppStore | null = null;
+let postgresStore: Promise<AppStore> | null = null;
+
+export function storeKind(): "demo" | "postgres" {
+  if (process.env.STORE_FILE === "memory" || !process.env.DATABASE_URL) return "demo";
+  return "postgres";
 }
 
-function persist(): void {
-  const file = storeFile();
-  if (!file || !state) return;
-  const payload: SavedFile = {
-    version: 1,
-    extraProjects: state.projects.filter((project) => project.source !== "mock"),
-    reports: state.reports,
-    drafts: state.drafts,
-  };
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(payload));
-}
-
-function fresh(now: Date): State {
-  const projects = buildProjects(now);
-  const seeded = buildSeedReports(projects, now);
-  const file = storeFile();
-  if (file && fs.existsSync(file)) {
-    try {
-      const saved = JSON.parse(fs.readFileSync(file, "utf8")) as SavedFile;
-      if (saved.version === 1 && Array.isArray(saved.reports) && Array.isArray(saved.drafts)) {
-        const extras = Array.isArray(saved.extraProjects)
-          ? saved.extraProjects.filter((project) => project.source === "csv" || project.source === "sheets")
-          : [];
-        return {
-          projects: [...projects, ...extras],
-          reports: saved.reports,
-          drafts: saved.drafts,
-        };
-      }
-    } catch {
-      /* A damaged file should not hide the demo set. */
+export async function getStore(): Promise<AppStore> {
+  if (storeKind() === "demo") {
+    if (!memory) {
+      const file = process.env.STORE_FILE === "memory" ? null : DATA_FILE;
+      memory = createMemoryStore(file);
     }
+    return memory;
   }
-  return { projects, reports: seeded.reports, drafts: seeded.drafts };
-}
-
-export function resetStore(now = new Date()): State {
-  const file = storeFile();
-  if (file && fs.existsSync(file)) fs.rmSync(file);
-  state = fresh(now);
-  return state;
-}
-
-export function ensureState(now = new Date()): State {
-  if (!state) state = fresh(now);
-  return state;
-}
-
-export function listProjects(): Project[] {
-  return ensureState().projects;
-}
-
-export function getProject(id: string): Project | undefined {
-  return ensureState().projects.find((project) => project.id === id);
-}
-
-export function listReports(): ReportRecord[] {
-  return [...ensureState().reports].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-export function getReport(id: string): ReportRecord | undefined {
-  return ensureState().reports.find((report) => report.id === id);
-}
-
-export function listDrafts(): DraftRecord[] {
-  return [...ensureState().drafts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-export function saveReports(reports: ReportRecord[]): void {
-  ensureState().reports.unshift(...reports);
-  persist();
-}
-
-export function updateReport(id: string, patch: Partial<ReportRecord>): ReportRecord {
-  const current = ensureState();
-  const index = current.reports.findIndex((report) => report.id === id);
-  if (index < 0) throw new Error("That report is not in the history.");
-  current.reports[index] = { ...current.reports[index], ...patch, id };
-  persist();
-  return current.reports[index];
-}
-
-export function addDraft(draft: DraftRecord): void {
-  ensureState().drafts.unshift(draft);
-  persist();
-}
-
-export function addProjects(projects: Project[]): void {
-  const current = ensureState();
-  for (const project of projects) {
-    if (project.source === "mock") continue;
-    const index = current.projects.findIndex((item) => item.id === project.id);
-    if (index >= 0) current.projects[index] = project;
-    else current.projects.push(project);
+  if (!postgresStore) {
+    postgresStore = import("@/lib/db/postgres")
+      .then((mod) => mod.createPostgresStore())
+      .catch((error) => {
+        postgresStore = null;
+        throw error;
+      });
   }
-  persist();
+  return postgresStore;
 }
 
-export function importCsvText(text: string, now = new Date()): { projects: Project[]; warnings: string[] } {
-  const result = projectsFromCsv(text, "csv", now);
-  addProjects(result.projects);
-  return result;
+export async function resetStore(now = new Date()): Promise<void> {
+  await (await getStore()).reset(now);
 }
 
-export function workspacePayload(now = new Date()): WorkspacePayload {
-  const current = ensureState(now);
+export async function listProjects(): Promise<Project[]> {
+  return (await getStore()).listProjects();
+}
+
+export async function getProject(id: string): Promise<Project | undefined> {
+  return (await getStore()).getProject(id);
+}
+
+export async function listReports(): Promise<ReportRecord[]> {
+  return (await getStore()).listReports();
+}
+
+export async function getReport(id: string): Promise<ReportRecord | undefined> {
+  return (await getStore()).getReport(id);
+}
+
+export async function listDrafts(): Promise<DraftRecord[]> {
+  return (await getStore()).listDrafts();
+}
+
+export async function saveReports(reports: ReportRecord[]): Promise<void> {
+  await (await getStore()).saveReports(reports);
+}
+
+export async function updateReport(id: string, patch: Partial<ReportRecord>): Promise<ReportRecord> {
+  return (await getStore()).updateReport(id, patch);
+}
+
+export async function addDraft(draft: DraftRecord): Promise<void> {
+  await (await getStore()).addDraft(draft);
+}
+
+export async function addProjects(projects: Project[]): Promise<void> {
+  await (await getStore()).addProjects(projects);
+}
+
+export async function importCsvText(text: string, now = new Date()) {
+  return (await getStore()).importCsvText(text, now);
+}
+
+export async function syncWorkspace(input: SyncInput): Promise<void> {
+  await (await getStore()).syncWorkspace(input);
+}
+
+export async function appendAudit(event: { action: string; actor: string; detail: Record<string, string | number | boolean | null> }): Promise<void> {
+  await (await getStore()).appendAudit(event);
+}
+
+export async function listAudit(limit = 20) {
+  return (await getStore()).listAudit(limit);
+}
+
+export async function pingStore(): Promise<boolean> {
+  return (await getStore()).ping();
+}
+
+async function signedInFromCookies(): Promise<boolean> {
+  try {
+    const { cookies } = await import("next/headers");
+    const jar = await cookies();
+    return Boolean(readSessionToken(jar.get(SESSION_COOKIE)?.value));
+  } catch {
+    return false;
+  }
+}
+
+export async function workspacePayload(now = new Date(), signedIn?: boolean): Promise<WorkspacePayload> {
+  const store = await getStore();
+  const session = typeof signedIn === "boolean" ? signedIn : await signedInFromCookies();
   const ai = detectProvider();
+  const [projects, reports, drafts, audit] = await Promise.all([
+    store.listProjects(),
+    store.listReports(),
+    store.listDrafts(),
+    session ? store.listAudit(20) : Promise.resolve([]),
+  ]);
   return {
     studio: STUDIO,
-    projects: current.projects,
-    reports: [...current.reports].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    drafts: [...current.drafts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    projects,
+    reports,
+    drafts,
+    audit,
+    access: accessState(session),
     integrations: {
       ai: { provider: ai.id, model: ai.model, detail: ai.detail },
       sheets: { mode: sheetsConfigured() ? "live" : "mock", detail: sheetsDetail() },
       gmail: { mode: gmailConfigured() ? "live" : "mock", detail: gmailDetail() },
-      csv: { mode: "ready", detail: "Upload a CSV when you want to add a project to the demo set." },
+      csv: { mode: "ready", detail: "Upload a CSV when you want to add a project." },
     },
     generatedAt: now.toISOString(),
   };
 }
 
-export function syncWorkspace(input: {
-  projects?: Project[];
-  reports?: ReportRecord[];
-  drafts?: DraftRecord[];
-}): WorkspacePayload {
-  const current = ensureState();
-  const extras = (input.projects ?? []).filter((project) => project && (project.source === "csv" || project.source === "sheets"));
-  addProjects(extras);
-
-  const reports = new Map(current.reports.map((report) => [report.id, report]));
-  for (const report of input.reports ?? []) {
-    if (!report?.id || !report.content) continue;
-    const parsed = reportContentSchema.safeParse(report.content);
-    if (!parsed.success) continue;
-    const safe = { ...report, content: parsed.data as ReportContent };
-    const existing = reports.get(report.id);
-    if (!existing || existing.updatedAt <= safe.updatedAt) reports.set(report.id, safe);
-  }
-  current.reports = [...reports.values()];
-
-  const drafts = new Map(current.drafts.map((draft) => [draft.id, draft]));
-  for (const draft of input.drafts ?? []) {
-    if (!draft?.id || draft.status !== "draft") continue;
-    const existing = drafts.get(draft.id);
-    if (!existing || existing.createdAt <= draft.createdAt) drafts.set(draft.id, draft);
-  }
-  current.drafts = [...drafts.values()];
-  persist();
-  return workspacePayload();
+export function sessionFromCookieHeader(header: string | null) {
+  return readSessionToken(readCookie(header, SESSION_COOKIE));
 }

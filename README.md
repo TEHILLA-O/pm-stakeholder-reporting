@@ -36,6 +36,20 @@ On a phone the same portfolio sits in one column, and the navigation opens as a 
 
 ![Phone dashboard](docs/screenshots/dashboard-mobile.png)
 
+Phone width before the read only banner, then after.
+
+![Phone dashboard before](docs/screenshots/before-390-home.png)
+
+![Phone dashboard after](docs/screenshots/after-390-home.png)
+
+![Phone reporting after](docs/screenshots/after-390-reporting.png)
+
+![Phone sign in after](docs/screenshots/after-390-login.png)
+
+The write button stays off until an admin signs in.
+
+![Phone write control](docs/screenshots/after-390-reporting-action.png)
+
 ## How to run
 
 ```bash
@@ -43,7 +57,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. The portfolio, the eight projects, reporting, history, review, print, and settings all work with no environment variables.
+Open http://localhost:3000. With no environment variables the portfolio, the eight projects, reporting, history, review, print, and settings all open. The banner says the public demo is read only. Set `ADMIN_PASSWORD` when you want to write briefs, import a CSV, or create a draft.
 
 Other commands:
 
@@ -54,7 +68,31 @@ npm test
 npm run build
 ```
 
-A sample CSV is at `public/sample-projects.csv`. Paste it on the Integrations page.
+A sample CSV is at `public/sample-projects.csv`. Sign in, then paste it on the Integrations page.
+
+## Production deploy checklist
+
+Use free tiers only. Nothing here needs a card.
+
+1. Create a free Postgres database on [Neon](https://neon.tech) or [Supabase](https://supabase.com). Copy the connection string into `DATABASE_URL`. Hosted databases need SSL. A URL that points at `localhost` does not.
+2. Apply the schema and load the demo portfolio:
+
+```bash
+npm run migrate
+npm run seed
+```
+
+The app also migrates and seeds an empty database the first time it starts, so a cold start does not come up blank. `npm run seed` does not replace a database that already has projects.
+3. Set `ADMIN_PASSWORD` to a long password. Set `AUTH_SECRET` to a random string of at least 16 characters so rotating the password does not have to rotate the cookie key.
+4. Set `API_KEY` for n8n, curl, and `/api/mcp`. Put the same value in `PROJECTHUB_API_KEY` on the n8n host. The workflow sends it as `x-api-key`.
+5. Set `NEXT_PUBLIC_SITE_URL` to the public `https` origin. That value is public. It is used for the sitemap, robots, and social cards.
+6. Leave `CORS_ORIGINS` unset unless a browser on another site must call the API. If you set it, list full origins separated by commas. There is no wildcard.
+7. Optional, still free: a Gemini, Groq, or OpenAI key for wording, a Google Sheets API key, a Gmail refresh token with the `gmail.compose` scope, and a Sentry DSN.
+8. Deploy on the Vercel hobby plan. Open `/api/health`. You want `persistence` `postgres`, `database` `up`, and `auth` `on`.
+9. Sign in, write one brief, then redeploy or restart. The brief should still be there.
+10. Do not put a live Gmail refresh token on a public host unless `ADMIN_PASSWORD` and `API_KEY` are both set.
+
+Reads stay open so visitors can look at the portfolio. Writes and the Integrations and Settings screens need a signed in admin, or the API key for a machine. `/api/mcp` requires the API key whenever `API_KEY` is set.
 
 ## Environment variables
 
@@ -72,6 +110,14 @@ None are required. Copy `.env.example` when you want a live connection.
 | `GMAIL_CLIENT_ID` | OAuth client for drafts. |
 | `GMAIL_CLIENT_SECRET` | OAuth secret. |
 | `GMAIL_REFRESH_TOKEN` | Refresh token with the `gmail.compose` scope. |
+| `DATABASE_URL` | Postgres connection string. Neon or Supabase free tier. |
+| `ADMIN_PASSWORD` | Turns on admin sign in. Writes stay off until someone signs in. |
+| `AUTH_SECRET` | Cookie signing secret, 16 characters or more. Optional. |
+| `API_KEY` | Key for write routes, n8n, and `/api/mcp`. |
+| `CORS_ORIGINS` | Comma separated allow list. Unset means same origin only. |
+| `NEXT_PUBLIC_SITE_URL` | Public origin for SEO. Not a secret. |
+| `SENTRY_DSN` | Optional Sentry free tier. |
+| `COOKIE_SECURE` | Force the session cookie `Secure` flag on or off. |
 
 The first model key that is set is used. If that call fails, or the reply is not valid, the rules engine keeps the brief. Status is never taken from the model.
 

@@ -14,6 +14,7 @@ import type { ReportContent } from "@/lib/types";
 
 export function ReviewView({ id }: { id: string }) {
   const { data, ready, review, createDraft } = useWorkspace();
+  const canWrite = data.access.canWrite;
   const report = data.reports.find((item) => item.id === id);
   const project = data.projects.find((item) => item.id === report?.projectId);
   const now = useMemo(() => new Date(data.generatedAt), [data.generatedAt]);
@@ -116,7 +117,7 @@ export function ReviewView({ id }: { id: string }) {
           </div>
           <ReportEditor content={content} onChange={setContent} />
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="quiet" onClick={onSave} disabled={busy !== null}>
+            <Button variant="quiet" onClick={onSave} disabled={busy !== null || !canWrite}>
               {busy === "save" ? "Saving" : "Save review"}
             </Button>
             <Button asChild variant="quiet">
@@ -145,7 +146,7 @@ export function ReviewView({ id }: { id: string }) {
             <span className="text-muted">Email wording</span>
             <pre className="field max-h-64 overflow-auto whitespace-pre-wrap font-sans text-sm leading-relaxed">{email}</pre>
           </label>
-          <Button type="submit" disabled={busy !== null}>
+          <Button type="submit" disabled={busy !== null || !canWrite}>
             {busy === "draft" ? "Creating the draft" : "Approve and create draft"}
           </Button>
         </form>

@@ -57,7 +57,7 @@ export function IntegrationsView() {
           <h2 className="font-serif text-2xl">Google Sheets</h2>
           <p className="text-sm text-muted">{integrations.sheets.mode === "live" ? "Connected" : "Not connected"}</p>
           <p className="text-sm leading-relaxed">{integrations.sheets.detail}</p>
-          <Button onClick={onSheets} disabled={busy !== null} className="mt-auto">
+          <Button onClick={onSheets} disabled={busy !== null || !data.access.canWrite} className="mt-auto">
             {busy === "sheets" ? "Reading the sheet" : "Refresh from Sheets"}
           </Button>
         </article>
@@ -83,11 +83,16 @@ export function IntegrationsView() {
                 onChange={async (event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
+                  const kind = file.type || "text/csv";
+                  if (file.size > 200_000 || (kind && !kind.includes("csv") && kind !== "text/plain" && kind !== "application/vnd.ms-excel")) {
+                    setError("Use a CSV file under 200 KB.");
+                    return;
+                  }
                   setCsv(await file.text());
                 }}
               />
             </label>
-            <Button type="submit" disabled={busy !== null || csv.trim() === ""}>
+            <Button type="submit" disabled={busy !== null || csv.trim() === "" || !data.access.canWrite}>
               {busy === "csv" ? "Importing" : "Import CSV"}
             </Button>
           </form>

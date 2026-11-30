@@ -16,18 +16,18 @@ export function rid(prefix: string): string {
   return prefix + crypto.randomUUID().replace(/-/g, "");
 }
 
-export function requireProject(id: string) {
-  const project = getProject(id);
+export async function requireProject(id: string) {
+  const project = await getProject(id);
   if (!project) throw new Error("That project is not in the portfolio.");
   return project;
 }
 
-export function analyzeSavedProject(id: string, now = new Date()) {
-  return analyzeProject(requireProject(id), now);
+export async function analyzeSavedProject(id: string, now = new Date()) {
+  return analyzeProject(await requireProject(id), now);
 }
 
 export async function generateReports(projectId: string, now = new Date()) {
-  const project = requireProject(projectId);
+  const project = await requireProject(projectId);
   const composed = await composePipeline(project, now);
   const batchId = rid("b");
   const createdAt = now.toISOString();
@@ -47,19 +47,19 @@ export async function generateReports(projectId: string, now = new Date()) {
       content,
     }),
   );
-  saveReports(reports);
+  await saveReports(reports);
   return { reports, analysis: composed.pipeline.analysis, wording: composed.wording, wordingNote: composed.wordingNote };
 }
 
 export async function generateAll(now = new Date()) {
   const batches = [];
-  for (const project of listProjects()) {
+  for (const project of await listProjects()) {
     batches.push(await generateReports(project.id, now));
   }
   return batches;
 }
 
-export function reviewReport(id: string, content: ReportContent): ReportRecord {
+export async function reviewReport(id: string, content: ReportContent): Promise<ReportRecord> {
   const parsed = reportContentSchema.safeParse(content);
   if (!parsed.success) throw new Error("The report could not be saved. Check the fields and try again.");
   return updateReport(id, {
@@ -75,9 +75,9 @@ export async function createDraftForReport(
   now = new Date(),
 ): Promise<DraftRecord> {
   assertApproved(input.approved);
-  const report = getReport(id);
+  const report = await getReport(id);
   if (!report) throw new Error("That report is not in the history.");
-  const project = requireProject(report.projectId);
+  const project = await requireProject(report.projectId);
   const recipients = (input.to && input.to.length > 0 ? input.to : defaultRecipients(project, report.audience))
     .map((email) => email.trim())
     .filter(Boolean);
@@ -105,7 +105,7 @@ export async function createDraftForReport(
     gmailDraftId,
     status: "draft",
   };
-  addDraft(draft);
-  updateReport(report.id, { status: "draft_created", updatedAt: now.toISOString() });
+  await addDraft(draft);
+  await updateReport(report.id, { status: "draft_created", updatedAt: now.toISOString() });
   return draft;
 }

@@ -1,5 +1,6 @@
 import { buildPipeline, type Pipeline } from "@/lib/analysis";
 import { providerLabel } from "@/lib/format";
+import { outbound } from "@/lib/outbound";
 import { narrativeSchema, type Narrative } from "@/lib/schema";
 import { findHyphens, sanitizeCopy, sanitizeDeep } from "@/lib/sanitize";
 import type { Project, ProviderId } from "@/lib/types";
@@ -101,9 +102,8 @@ function promptFor(project: Project, pipeline: Pipeline): string {
 
 async function complete(choice: ProviderChoice, prompt: string): Promise<string> {
   if (!choice.model) throw new Error("No model is configured.");
-  const timeout = AbortSignal.timeout(20_000);
   if (choice.id === "gemini") {
-    const response = await fetch(
+    const response = await outbound(
       `https://generativelanguage.googleapis.com/v1beta/models/${choice.model}:generateContent`,
       {
         method: "POST",
@@ -111,12 +111,12 @@ async function complete(choice: ProviderChoice, prompt: string): Promise<string>
           "Content-Type": "application/json",
           "x-goog-api-key": process.env.GEMINI_API_KEY ?? "",
         },
-        signal: timeout,
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
         }),
       },
+      { timeoutMs: 20_000, attempts: 2 },
     );
     if (!response.ok) throw new Error(`Gemini returned ${response.status}.`);
     const data = (await response.json()) as {
@@ -132,13 +132,12 @@ async function complete(choice: ProviderChoice, prompt: string): Promise<string>
       ? "https://api.groq.com/openai/v1/chat/completions"
       : "https://api.openai.com/v1/chat/completions";
   const key = choice.id === "groq" ? process.env.GROQ_API_KEY : process.env.OPENAI_API_KEY;
-  const response = await fetch(url, {
+  const response = await outbound(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${key ?? ""}`,
     },
-    signal: timeout,
     body: JSON.stringify({
       model: choice.model,
       temperature: 0.2,
@@ -148,7 +147,7 @@ async function complete(choice: ProviderChoice, prompt: string): Promise<string>
         { role: "user", content: prompt },
       ],
     }),
-  });
+  }, { timeoutMs: 20_000, attempts: 2 });
   if (!response.ok) throw new Error(`${providerLabel(choice.id)} returned ${response.status}.`);
   const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
   const text = data.choices?.[0]?.message?.content ?? "";

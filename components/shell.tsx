@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { TooltipProvider } from "@/components/ui";
@@ -86,7 +86,8 @@ function Brand() {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { error, clearError } = useWorkspace();
+  const router = useRouter();
+  const { data, error, clearError } = useWorkspace();
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const open = menuPath === pathname;
   const print = pathname.endsWith("/print");
@@ -124,17 +125,42 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </Dialog.Content>
               </Dialog.Portal>
             </Dialog.Root>
-            <form action="/projects" className="relative ml-auto hidden sm:block">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <form action="/projects" className="relative hidden sm:block">
               <label className="sr-only" htmlFor="site-search">
                 Search projects
               </label>
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
               <input id="site-search" name="q" placeholder="Search projects" className="field h-10 w-56 rounded-full pl-9" />
             </form>
+            {data.access.canWrite ? (
+              <button
+                type="button"
+                className="press rounded-full bg-mist px-3 py-2 text-xs font-medium text-teal-deep"
+                onClick={() => {
+                  void fetch("/api/auth/logout", { method: "POST" }).finally(() => {
+                    router.push("/");
+                    router.refresh();
+                  });
+                }}
+              >
+                Sign out
+              </button>
+            ) : data.access.auth === "on" ? (
+              <Link href="/login" className="press rounded-full bg-mist px-3 py-2 text-xs font-medium text-teal-deep">
+                Sign in
+              </Link>
+            ) : null}
             <Link href="/settings" className="press rounded-full bg-mist px-3 py-2 text-xs font-medium text-teal-deep">
               Demo data
             </Link>
+            </div>
           </header>
+          {data.access.notice ? (
+            <div className="no-print border-b border-line bg-mist px-4 py-3 text-sm text-teal-deep sm:px-8" role="status">
+              <p className="mx-auto max-w-[1120px]">{data.access.notice}</p>
+            </div>
+          ) : null}
           {error ? (
             <div className="no-print mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-4 pt-4 text-sm text-bad sm:px-8" role="alert">
               <p>{error}</p>

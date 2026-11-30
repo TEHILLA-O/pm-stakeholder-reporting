@@ -106,10 +106,15 @@ export function ReportingView() {
               ))}
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button onClick={onGenerate} disabled={busy}>
+              <Button onClick={onGenerate} disabled={busy || !data.access.canWrite}>
                 {busy ? <span className="spinner" aria-hidden /> : null}
                 {busy ? "Writing the three reports" : "Write the three reports"}
               </Button>
+              {!data.access.canWrite ? (
+                <p className="text-sm text-muted">
+                  {data.access.auth === "on" ? "Sign in before writing these briefs." : "Writing is off in this public demo."}
+                </p>
+              ) : null}
               <p className="text-sm text-muted" role="status">
                 {notice}
               </p>

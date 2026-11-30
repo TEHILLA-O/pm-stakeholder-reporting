@@ -1,4 +1,5 @@
 import { projectsFromTable } from "@/lib/csv";
+import { outbound } from "@/lib/outbound";
 import type { Project } from "@/lib/types";
 
 export function sheetsConfigured(): boolean {
@@ -21,7 +22,7 @@ export async function fetchSheetProjects(now = new Date()): Promise<Project[]> {
   const range = process.env.GOOGLE_SHEETS_RANGE || "Sheet1!A1:Z1000";
   const key = process.env.GOOGLE_SHEETS_API_KEY ?? "";
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(range)}?key=${encodeURIComponent(key)}`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  const response = await outbound(url, {}, { timeoutMs: 15_000, attempts: 2 });
   if (!response.ok) throw new Error(`Google Sheets returned ${response.status}.`);
   const data = (await response.json()) as { values?: string[][] };
   const values = data.values ?? [];
