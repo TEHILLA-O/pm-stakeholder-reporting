@@ -84,7 +84,7 @@ export function createMemoryStore(file: string | null): AppStore {
           };
         }
       } catch {
-        /* A damaged file should not hide the demo set. */
+        /* A damaged file should not hide the sample set. */
       }
     }
     return { projects, reports: seeded.reports, drafts: seeded.drafts, audit: [] };

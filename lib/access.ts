@@ -30,6 +30,6 @@ export function accessState(signedIn: boolean): AccessState {
     auth: "off",
     role: "viewer",
     canWrite: false,
-    notice: "This public demo is read only. You can browse the portfolio and the sample briefs. An admin password turns changes on.",
+    notice: "This site is read only. You can browse the portfolio and the sample briefs. An admin password turns changes on.",
   };
 }

@@ -40,7 +40,7 @@ export function LoginView() {
         <p className="mt-2 text-muted">The password unlocks changes. Browsing the portfolio does not need it.</p>
       </header>
       {data.access.auth === "off" ? (
-        <p className="card text-sm leading-relaxed">No admin password is set. This public demo stays read only.</p>
+        <p className="card text-sm leading-relaxed">No admin password is set. This site stays read only.</p>
       ) : data.access.canWrite ? (
         <p className="card text-sm leading-relaxed">You are already signed in.</p>
       ) : (

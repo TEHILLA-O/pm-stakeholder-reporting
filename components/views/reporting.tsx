@@ -112,7 +112,7 @@ export function ReportingView() {
               </Button>
               {!data.access.canWrite ? (
                 <p className="text-sm text-muted">
-                  {data.access.auth === "on" ? "Sign in before writing these briefs." : "Writing is off in this public demo."}
+                  {data.access.auth === "on" ? "Sign in before writing these briefs." : "Writing is off while the site is read only."}
                 </p>
               ) : null}
               <p className="text-sm text-muted" role="status">
