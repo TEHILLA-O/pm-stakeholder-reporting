@@ -17,7 +17,7 @@ export function canChange(request: Request): boolean {
 export function assertCanChange(request: Request): void {
   if (canChange(request)) return;
   if (!authConfigured() && !apiKeyConfigured()) {
-    throw new HttpError("This demo is read only. Set an admin password or an API key before changing anything.", 403);
+    throw new HttpError("This site is read only. Set an admin password or an API key before changing anything.", 403);
   }
   throw new HttpError("Sign in, or send the API key, before changing anything.", 401);
 }

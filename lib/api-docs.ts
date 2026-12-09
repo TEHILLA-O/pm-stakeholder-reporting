@@ -4,7 +4,7 @@ export const apiDocs = {
   endpoints: [
     { method: "GET", path: "/api/workspace", purpose: "Portfolio, reports, drafts, and which integrations are live." },
     { method: "POST", path: "/api/workspace/sync", purpose: "Merge browser history back onto the server." },
-    { method: "POST", path: "/api/workspace/reset", purpose: "Restore the demo set." },
+    { method: "POST", path: "/api/workspace/reset", purpose: "Restore the sample set." },
     { method: "GET", path: "/api/projects", purpose: "List projects." },
     { method: "GET", path: "/api/projects/:id", purpose: "Read one project." },
     { method: "POST", path: "/api/projects/import", purpose: "Import a CSV. Body: { csv: string }." },

@@ -99,7 +99,7 @@ export function Dashboard() {
       <section className="grid gap-3 lg:grid-cols-3">
         <article className="card">
           <h2 className="font-medium">Where the data sits</h2>
-          <p className="mt-1 mb-4 text-sm text-muted">The demo set is ready. Sheets and CSV join it when you add them.</p>
+          <p className="mt-1 mb-4 text-sm text-muted">The sample set is ready. Sheets and CSV join it when you add them.</p>
           <SourceBars items={sources.map((item) => ({ label: item.label, count: item.count }))} />
         </article>
         <article className="card">

@@ -16,7 +16,7 @@ function auditLabel(action: string): string {
     draft_create: "Draft created",
     csv_import: "CSV imported",
     sheets_refresh: "Sheet refreshed",
-    workspace_reset: "Demo restored",
+    workspace_reset: "Sample set restored",
     workspace_sync: "Browser copy merged",
     generate_reports: "Reports written",
     create_draft: "Draft created",
@@ -41,7 +41,7 @@ export function SettingsView() {
             ? " You are signed in as the admin."
             : data.access.auth === "on"
               ? " Sign in to change anything."
-              : " The public demo is read only until an admin password is set."}
+              : " The site is read only until an admin password is set."}
         </p>
       </header>
       <section className="card">
@@ -72,7 +72,7 @@ export function SettingsView() {
         <p className="mt-2 text-sm leading-relaxed text-muted">
           {data.access.persistence === "postgres"
             ? "Projects, reports, drafts, and the audit log are stored in Postgres. A new server start keeps them."
-            : "This copy uses the demo store. Set a database URL when you want the same data to survive a cold start."}
+            : "This copy uses the memory store. Set a database URL when you want the same data to survive a cold start."}
         </p>
       </section>
       <section className="card">
@@ -97,10 +97,10 @@ export function SettingsView() {
         )}
       </section>
       <section className="card">
-        <h2 className="font-medium">Restore the demo set</h2>
+        <h2 className="font-medium">Restore the sample set</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">This clears imported projects, generated reports, and drafts on this server. The audit log stays.</p>
         <Button className="mt-4" variant="quiet" onClick={() => setOpen(true)} disabled={!data.access.canWrite}>
-          Restore the demo set
+          Restore the sample set
         </Button>
         {message ? <p className="mt-3 text-sm text-good">{message}</p> : null}
         {error ? <p className="mt-3 text-sm text-bad">{error}</p> : null}
@@ -108,13 +108,13 @@ export function SettingsView() {
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title="Restore the demo set?"
+        title="Restore the sample set?"
         body="Imported projects, new reports, and drafts will be cleared. The original Harbour and Pine portfolio comes back."
         confirmLabel="Restore"
         onConfirm={() => {
           resetDemo()
-            .then(() => setMessage("The demo set is restored."))
-            .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The demo set could not be restored."));
+            .then(() => setMessage("The sample set is restored."))
+            .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "The sample set could not be restored."));
         }}
       />
     </div>

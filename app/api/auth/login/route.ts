@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   try {
     enforceRateLimit(request, "login");
     if (!authConfigured()) {
-      throw new HttpError("No admin password is set. This demo stays read only.", 403);
+      throw new HttpError("No admin password is set. This site stays read only.", 403);
     }
     const body = parseBody(loginSchema, await readJson(request));
     if (!safeEqual(body.password, process.env.ADMIN_PASSWORD || "")) {

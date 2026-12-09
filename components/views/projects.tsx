@@ -43,7 +43,7 @@ export function ProjectsView() {
     <div className="grid gap-6">
       <header>
         <h1 className="font-serif text-4xl tracking-tight">Projects</h1>
-        <p className="mt-2 max-w-xl text-muted">The demo set, plus anything you import from a CSV or a sheet.</p>
+        <p className="mt-2 max-w-xl text-muted">The sample set, plus anything you import from a CSV or a sheet.</p>
       </header>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="grid gap-1 text-sm sm:min-w-72">

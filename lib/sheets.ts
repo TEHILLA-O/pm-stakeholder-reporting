@@ -8,7 +8,7 @@ export function sheetsConfigured(): boolean {
 
 export function sheetsDetail(): string {
   if (!sheetsConfigured()) {
-    return "Sheets is not connected. The demo portfolio is in use. Set a spreadsheet id and an API key to read a public sheet.";
+    return "Sheets is not connected. The sample portfolio is in use. Set a spreadsheet id and an API key to read a public sheet.";
   }
   return "A spreadsheet id and an API key are set. Refresh pulls rows into the portfolio.";
 }

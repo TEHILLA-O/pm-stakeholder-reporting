@@ -152,7 +152,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
             ) : null}
             <Link href="/settings" className="press rounded-full bg-mist px-3 py-2 text-xs font-medium text-teal-deep">
-              Demo data
+              Sample data
             </Link>
             </div>
           </header>

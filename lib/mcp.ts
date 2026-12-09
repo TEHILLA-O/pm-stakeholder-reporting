@@ -11,7 +11,7 @@ interface JsonRpc {
 const TOOLS = [
   {
     name: "list_projects",
-    description: "List the projects currently loaded, including the demo set and any CSV or Sheets imports.",
+    description: "List the projects currently loaded, including the sample set and any CSV or Sheets imports.",
     inputSchema: { type: "object", properties: {} },
   },
   {
